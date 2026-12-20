@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Case Study — Gudang Indoapril (Legacy vs Remastered)</title>
   <meta name="description" content="Perbandingan Before vs After aplikasi Stok Barang Gudang (Gudang Indoapril): audit keamanan & perbaikan bug versi legacy vs redesign modern Bento Grid." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Case Study — Gudang Indoapril (Legacy vs Remastered)" />
+  <meta property="og:description" content="Perbandingan interaktif Before vs After aplikasi Stok Barang Gudang: audit keamanan, perbaikan bug, upgrade schema DB, dan redesign Bento Grid modern." />
+  <meta property="og:url" content="https://jmsmrrty1.github.io/gudang-showcase/" />
+  <meta property="og:image" content="https://jmsmrrty1.github.io/gudang-showcase/screenshots/remastered-dashboard.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Case Study — Gudang Indoapril (Legacy vs Remastered)" />
+  <meta name="twitter:description" content="Audit keamanan & perbaikan bug versi legacy vs redesign modern Bento Grid." />
+  <meta name="twitter:image" content="https://jmsmrrty1.github.io/gudang-showcase/screenshots/remastered-dashboard.png" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -119,7 +128,7 @@
       </nav>
 
       <div class="flex items-center gap-2">
-        <button onclick="toggleTheme()" title="Ganti tema" class="w-10 h-10 rounded-full bg-white dark:bg-zinc-900 border border-zinc-900/5 dark:border-white/10 shadow-bento flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-blue-600 transition">
+        <button onclick="toggleTheme()" aria-label="Ganti tema tampilan" title="Ganti tema" class="w-10 h-10 rounded-full bg-white dark:bg-zinc-900 border border-zinc-900/5 dark:border-white/10 shadow-bento flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-blue-600 transition">
           <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
           <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/></svg>
         </button>
@@ -222,7 +231,7 @@
           <span id="lbl-right" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 font-bold">AFTER · Remastered (Bento Grid)</span>
         </div>
 
-        <div id="ba-stage" class="ba-container border border-zinc-200 dark:border-white/10 cursor-ew-resize">
+        <div id="ba-stage" role="slider" tabindex="0" aria-label="Geser perbandingan Before dan After" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" class="ba-container border border-zinc-200 dark:border-white/10 cursor-ew-resize focus:outline-none focus:ring-2 focus:ring-blue-500">
           <img id="img-after" src="screenshots/remastered-dashboard.png" alt="After" class="ba-img" />
           <div id="ba-overlay" class="ba-overlay">
             <img id="img-before" src="screenshots/legacy-dashboard.png" alt="Before" class="ba-img" />
@@ -238,14 +247,14 @@
         <div class="bento bg-white dark:bg-zinc-900 overflow-hidden">
           <div class="px-4 py-3 border-b border-zinc-100 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-zinc-800/50">
             <span id="split-lbl-left" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 text-[11px] font-bold">BEFORE · Legacy (Atlantis Lite)</span>
-            <a id="open-left" href="screenshots/legacy-dashboard.png" target="_blank" class="text-[11px] font-semibold text-zinc-500 hover:text-blue-600">Ukuran penuh ↗</a>
+            <a id="open-left" href="screenshots/legacy-dashboard.png" target="_blank" rel="noopener" class="text-[11px] font-semibold text-zinc-500 hover:text-blue-600">Ukuran penuh ↗</a>
           </div>
           <img id="split-img-left" src="screenshots/legacy-dashboard.png" alt="Before" class="w-full aspect-[16/10] object-cover object-top" />
         </div>
         <div class="bento bg-white dark:bg-zinc-900 overflow-hidden">
           <div class="px-4 py-3 border-b border-zinc-100 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-zinc-800/50">
             <span id="split-lbl-right" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 text-[11px] font-bold">AFTER · Remastered (Bento Grid)</span>
-            <a id="open-right" href="screenshots/remastered-dashboard.png" target="_blank" class="text-[11px] font-semibold text-zinc-500 hover:text-blue-600">Ukuran penuh ↗</a>
+            <a id="open-right" href="screenshots/remastered-dashboard.png" target="_blank" rel="noopener" class="text-[11px] font-semibold text-zinc-500 hover:text-blue-600">Ukuran penuh ↗</a>
           </div>
           <img id="split-img-right" src="screenshots/remastered-dashboard.png" alt="After" class="w-full aspect-[16/10] object-cover object-top" />
         </div>
@@ -459,23 +468,34 @@ function setCompareMode(mode) {
   });
 }
 
-// Interactive Before / After drag slider
+// Interactive Before / After drag & keyboard slider
 (function initSlider() {
   const stage = document.getElementById('ba-stage');
   const overlay = document.getElementById('ba-overlay');
   const handle = document.getElementById('ba-handle');
   let dragging = false;
-  function update(clientX) {
-    const rect = stage.getBoundingClientRect();
-    let pct = ((clientX - rect.left) / rect.width) * 100;
-    pct = Math.max(0, Math.min(100, pct));
-    overlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
-    handle.style.left = pct + '%';
+  let currentPct = 50;
+  function setPct(pct) {
+    currentPct = Math.max(0, Math.min(100, pct));
+    overlay.style.clipPath = `inset(0 ${100 - currentPct}% 0 0)`;
+    handle.style.left = currentPct + '%';
+    stage.setAttribute('aria-valuenow', String(Math.round(currentPct)));
   }
-  stage.addEventListener('pointerdown', (e) => { dragging = true; stage.setPointerCapture(e.pointerId); update(e.clientX); });
-  stage.addEventListener('pointermove', (e) => { if (dragging) update(e.clientX); });
+  function updateFromPointer(clientX) {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    setPct(((clientX - rect.left) / rect.width) * 100);
+  }
+  stage.addEventListener('pointerdown', (e) => { dragging = true; stage.setPointerCapture(e.pointerId); updateFromPointer(e.clientX); });
+  stage.addEventListener('pointermove', (e) => { if (dragging) updateFromPointer(e.clientX); });
   stage.addEventListener('pointerup', () => { dragging = false; });
   stage.addEventListener('pointercancel', () => { dragging = false; });
+  stage.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setPct(currentPct - 5); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); setPct(currentPct + 5); }
+    else if (e.key === 'Home') { e.preventDefault(); setPct(0); }
+    else if (e.key === 'End') { e.preventDefault(); setPct(100); }
+  });
 })();
 
 function filterAudit(cat) {
@@ -509,12 +529,31 @@ function filterAudit(cat) {
     </article>`).join('');
 }
 
+function showCopyToast() {
+  const t = document.getElementById('cred-toast');
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 1500);
+}
+
 function copyText(txt) {
-  navigator.clipboard?.writeText(txt).then(() => {
-    const t = document.getElementById('cred-toast');
-    t.classList.remove('hidden');
-    setTimeout(() => t.classList.add('hidden'), 1500);
-  });
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(showCopyToast).catch(() => fallbackCopy(txt));
+  } else {
+    fallbackCopy(txt);
+  }
+}
+
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    if (document.execCommand('copy')) showCopyToast();
+  } catch (e) {}
+  document.body.removeChild(ta);
 }
 
 filterAudit('all');
