@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case Study — Gudang Indoapril (Legacy vs Remastered)</title>
+  <meta name="description" content="Perbandingan Before vs After aplikasi Stok Barang Gudang (Gudang Indoapril): audit keamanan & perbaikan bug versi legacy vs redesign modern Bento Grid." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          },
+          boxShadow: {
+            bento: '0 8px 28px rgba(24,24,27,0.045)',
+            'bento-lg': '0 18px 46px rgba(24,24,27,0.1)'
+          }
+        }
+      }
+    };
+    if (localStorage.getItem('showcase_theme') === 'dark') document.documentElement.classList.add('dark');
+  </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .bento {
+      border-radius: 24px;
+      border: 1px solid rgba(24,24,27,0.06);
+      box-shadow: 0 8px 28px rgba(24,24,27,0.045);
+    }
+    .dark .bento {
+      border-color: rgba(255,255,255,0.08);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+    .active-pill { background: #2563eb; color: #ffffff; }
+    .ba-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-radius: 18px;
+      user-select: none;
+      touch-action: none;
+      background: #111827;
+    }
+    .ba-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      pointer-events: none;
+    }
+    .ba-overlay {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0 50% 0 0);
+    }
+    .ba-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 16px rgba(0,0,0,0.45);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .ba-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: #ffffff;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+      border: 2px solid #2563eb;
+    }
+  </style>
+</head>
+<body class="bg-[#f2f3f7] text-zinc-900 dark:bg-[#090d16] dark:text-zinc-100 antialiased min-h-screen">
+
+  <!-- Sticky Nav -->
+  <header class="sticky top-0 z-40 px-4 sm:px-6 pt-3 pb-2 bg-[#f2f3f7]/80 dark:bg-[#090d16]/80 backdrop-blur-md">
+    <div class="max-w-[1380px] mx-auto flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2.5 bg-white dark:bg-zinc-900 border border-zinc-900/5 dark:border-white/10 rounded-full pl-2 pr-4 py-1.5 shadow-bento shrink-0">
+        <img src="assets/logo.png" alt="Logo" class="w-8 h-8 rounded-[9px] object-contain" />
+        <span class="leading-tight">
+          <span class="block text-sm font-extrabold tracking-tight">Indoapril</span>
+          <span class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">Before vs After Showcase</span>
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1 bg-white dark:bg-zinc-900 border border-zinc-900/5 dark:border-white/10 rounded-full p-1.5 shadow-bento text-xs font-semibold">
+        <a href="#preview" class="px-3.5 py-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Visual Compare</a>
+        <a href="#matriks" class="px-3.5 py-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Fitur &amp; UX</a>
+        <a href="#audit" class="px-3.5 py-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Audit Teknis</a>
+        <a href="#timeline" class="px-3.5 py-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Git History</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" title="Ganti tema" class="w-10 h-10 rounded-full bg-white dark:bg-zinc-900 border border-zinc-900/5 dark:border-white/10 shadow-bento flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-blue-600 transition">
+          <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/></svg>
+        </button>
+        <a href="https://github.com/jmsmrrty1/gudang-remastered" target="_blank" rel="noopener" class="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-bento transition">Repo Remastered ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4 pb-16 space-y-6">
+
+    <!-- HERO BENTO -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 bento bg-zinc-900 text-white p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-3 py-1 rounded-full bg-blue-600 font-bold">Case Study Portofolio</span>
+            <span class="px-3 py-1 rounded-full bg-white/10 font-semibold text-zinc-200">PHP 8 · MySQLi · Security Hardening · Bento UI</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
+            Stok Barang Gudang:<br/>
+            <span class="text-amber-400">Legacy Hardening</span> &amp; <span class="text-blue-400">Bento Remaster</span>
+          </h1>
+          <p class="text-sm sm:text-base text-zinc-300 max-w-2xl leading-relaxed">
+            Studi kasus transformasi aplikasi manajemen inventori berbasis PHP &amp; MySQL: mulai dari <strong>audit keamanan &amp; perbaikan bug</strong> pada versi lama (Atlantis Lite 2018) hingga <strong>redesign UI/UX modern</strong> (Bento Grid, Chart.js, Dark mode) di atas database <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-white/10">gudang</code> yang sama.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 mt-8">
+          <a href="#preview" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition">Geser Before / After ↓</a>
+          <a href="https://github.com/jmsmrrty1/gudang-remastered" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-full bg-white text-zinc-900 hover:bg-zinc-100 text-xs sm:text-sm font-bold transition">Source Remastered ↗</a>
+          <a href="https://github.com/jmsmrrty1/stok-barang-gudang" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">Source Legacy ↗</a>
+        </div>
+      </div>
+
+      <!-- Metrics + Demo Credentials -->
+      <div class="lg:col-span-4 flex flex-col gap-4">
+        <div class="bento bg-white dark:bg-zinc-900 p-6 grid grid-cols-2 gap-3 flex-1">
+          <div class="p-4 rounded-2xl bg-[#f4f5f8] dark:bg-zinc-800/80">
+            <div class="text-3xl font-extrabold tabular text-blue-600">2</div>
+            <div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-1">Repo Publik</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#f4f5f8] dark:bg-zinc-800/80">
+            <div class="text-3xl font-extrabold tabular text-emerald-600">4</div>
+            <div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-1">Commit Audit (v1)</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#f4f5f8] dark:bg-zinc-800/80">
+            <div class="text-3xl font-extrabold tabular text-amber-500">4</div>
+            <div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-1">Foreign Key DB</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#f4f5f8] dark:bg-zinc-800/80">
+            <div class="text-3xl font-extrabold tabular">0</div>
+            <div class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-1">Error PHP 8.5</div>
+          </div>
+        </div>
+
+        <div class="bento bg-blue-600 text-white p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider opacity-85">Akun Demo Default</span>
+            <span id="cred-toast" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full hidden">Tersalin!</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="copyText('administrator')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 font-mono font-bold transition">administrator</button>
+            <button onclick="copyText('admin gudang')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 font-mono font-bold transition">admin gudang</button>
+            <button onclick="copyText('kepala gudang')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 font-mono font-bold transition">kepala gudang</button>
+          </div>
+          <div class="text-xs opacity-90">Password semua akun: <button onclick="copyText('123')" class="font-mono font-bold underline decoration-white/60">123</button> <span class="opacity-75">(klik untuk salin)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE BEFORE / AFTER SCREENSHOT COMPARISON -->
+    <section id="preview" class="space-y-4 scroll-mt-20">
+      <div class="bento bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Perbandingan Visual: Before vs After</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Tangkapan layar asli (1440×900) dengan data dummy identik. Geser handle tengah atau ganti ke tampilan berdampingan.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <div class="inline-flex flex-wrap bg-zinc-100 dark:bg-zinc-800 rounded-full p-1 gap-0.5">
+            <button data-shot="dashboard" onclick="setShot('dashboard')" class="shot-btn px-3 py-1.5 rounded-full active-pill">Dashboard</button>
+            <button data-shot="login" onclick="setShot('login')" class="shot-btn px-3 py-1.5 rounded-full text-zinc-600 dark:text-zinc-300">Login</button>
+            <button data-shot="barang" onclick="setShot('barang')" class="shot-btn px-3 py-1.5 rounded-full text-zinc-600 dark:text-zinc-300">Barang (Tabel)</button>
+            <button data-shot="grid" onclick="setShot('grid')" class="shot-btn px-3 py-1.5 rounded-full text-zinc-600 dark:text-zinc-300">Barang (Grid)</button>
+            <button data-shot="dark" onclick="setShot('dark')" class="shot-btn px-3 py-1.5 rounded-full text-zinc-600 dark:text-zinc-300">Light vs Dark</button>
+          </div>
+
+          <div class="inline-flex bg-zinc-100 dark:bg-zinc-800 rounded-full p-1">
+            <button data-mode="slider" onclick="setCompareMode('slider')" class="mode-btn px-3 py-1.5 rounded-full active-pill">Slider</button>
+            <button data-mode="split" onclick="setCompareMode('split')" class="mode-btn px-3 py-1.5 rounded-full text-zinc-600 dark:text-zinc-300">Side-by-Side</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slider Mode -->
+      <div id="slider-wrap" class="bento bg-white dark:bg-zinc-900 p-3 sm:p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs px-1">
+          <span id="lbl-left" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-bold">BEFORE · Legacy (Atlantis Lite)</span>
+          <span class="text-[11px] text-zinc-400 hidden sm:inline">Geser garis putih ke kiri / kanan</span>
+          <span id="lbl-right" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 font-bold">AFTER · Remastered (Bento Grid)</span>
+        </div>
+
+        <div id="ba-stage" class="ba-container border border-zinc-200 dark:border-white/10 cursor-ew-resize">
+          <img id="img-after" src="screenshots/remastered-dashboard.png" alt="After" class="ba-img" />
+          <div id="ba-overlay" class="ba-overlay">
+            <img id="img-before" src="screenshots/legacy-dashboard.png" alt="Before" class="ba-img" />
+          </div>
+          <div id="ba-handle" class="ba-handle">
+            <div class="ba-knob">↔</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Split Mode -->
+      <div id="split-wrap" class="hidden grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bento bg-white dark:bg-zinc-900 overflow-hidden">
+          <div class="px-4 py-3 border-b border-zinc-100 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-zinc-800/50">
+            <span id="split-lbl-left" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 text-[11px] font-bold">BEFORE · Legacy (Atlantis Lite)</span>
+            <a id="open-left" href="screenshots/legacy-dashboard.png" target="_blank" class="text-[11px] font-semibold text-zinc-500 hover:text-blue-600">Ukuran penuh ↗</a>
+          </div>
+          <img id="split-img-left" src="screenshots/legacy-dashboard.png" alt="Before" class="w-full aspect-[16/10] object-cover object-top" />
+        </div>
+        <div class="bento bg-white dark:bg-zinc-900 overflow-hidden">
+          <div class="px-4 py-3 border-b border-zinc-100 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-zinc-800/50">
+            <span id="split-lbl-right" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 text-[11px] font-bold">AFTER · Remastered (Bento Grid)</span>
+            <a id="open-right" href="screenshots/remastered-dashboard.png" target="_blank" class="text-[11px] font-semibold text-zinc-500 hover:text-blue-600">Ukuran penuh ↗</a>
+          </div>
+          <img id="split-img-right" src="screenshots/remastered-dashboard.png" alt="After" class="w-full aspect-[16/10] object-cover object-top" />
+        </div>
+      </div>
+
+      <!-- Thumbnail Gallery -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <button onclick="setShot('dashboard')" class="bento bg-white dark:bg-zinc-900 p-1.5 text-left hover:border-blue-500 transition">
+          <img src="screenshots/remastered-dashboard.png" alt="Dashboard" class="w-full aspect-[16/10] object-cover object-top rounded-2xl" />
+          <div class="text-[11px] font-bold px-2 pt-1.5 pb-1">Dashboard</div>
+        </button>
+        <button onclick="setShot('login')" class="bento bg-white dark:bg-zinc-900 p-1.5 text-left hover:border-blue-500 transition">
+          <img src="screenshots/remastered-login.png" alt="Login" class="w-full aspect-[16/10] object-cover object-top rounded-2xl" />
+          <div class="text-[11px] font-bold px-2 pt-1.5 pb-1">Halaman Login</div>
+        </button>
+        <button onclick="setShot('barang')" class="bento bg-white dark:bg-zinc-900 p-1.5 text-left hover:border-blue-500 transition">
+          <img src="screenshots/remastered-barang.png" alt="Barang Tabel" class="w-full aspect-[16/10] object-cover object-top rounded-2xl" />
+          <div class="text-[11px] font-bold px-2 pt-1.5 pb-1">Barang (Tabel)</div>
+        </button>
+        <button onclick="setShot('grid')" class="bento bg-white dark:bg-zinc-900 p-1.5 text-left hover:border-blue-500 transition">
+          <img src="screenshots/remastered-barang-grid.png" alt="Barang Grid" class="w-full aspect-[16/10] object-cover object-top rounded-2xl" />
+          <div class="text-[11px] font-bold px-2 pt-1.5 pb-1">Barang (Grid Kartu)</div>
+        </button>
+        <button onclick="setShot('dark')" class="bento bg-white dark:bg-zinc-900 p-1.5 text-left hover:border-blue-500 transition">
+          <img src="screenshots/remastered-dashboard-dark.png" alt="Dark Mode" class="w-full aspect-[16/10] object-cover object-top rounded-2xl" />
+          <div class="text-[11px] font-bold px-2 pt-1.5 pb-1">Dashboard Dark</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- FEATURE & UX MATRIX -->
+    <section id="matriks" class="space-y-4 scroll-mt-20">
+      <div class="px-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Perbandingan Menyeluruh</p>
+        <h2 class="text-2xl font-extrabold tracking-tight mt-0.5">Matriks UI/UX &amp; Arsitektur</h2>
+      </div>
+
+      <div class="bento bg-white dark:bg-zinc-900 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-zinc-400 bg-zinc-50 dark:bg-zinc-800/50 border-b border-zinc-100 dark:border-white/10">
+                <th class="px-6 py-4 text-left font-bold">Aspek</th>
+                <th class="px-6 py-4 text-left font-bold">Versi 1 — Legacy (Hardened)</th>
+                <th class="px-6 py-4 text-left font-bold text-blue-600 dark:text-blue-400">Versi 2 — Remastered (Bento)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-100 dark:divide-white/5 text-xs sm:text-sm">
+              <tr><td class="px-6 py-3.5 font-bold">Desain &amp; Layout</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Bootstrap 4 + Atlantis Lite (2018), sidebar klasik</td><td class="px-6 py-3.5 font-semibold">Tailwind CSS, Bento Grid modular, floating pill navbar</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Branding &amp; Logo</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Ikon font bawaan template</td><td class="px-6 py-3.5 font-semibold">Logo kustom PNG transparan + favicon serasi</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Tema Tampilan</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Hanya Light mode</td><td class="px-6 py-3.5 font-semibold">Light &amp; Dark mode (tersimpan di <code class="font-mono text-xs">localStorage</code>)</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Visualisasi Data</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Kartu angka statis saja</td><td class="px-6 py-3.5 font-semibold">Chart.js interaktif (arus 7 hari + donut kategori)</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Halaman Data Barang</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Tabel DataTables standar</td><td class="px-6 py-3.5 font-semibold">Search, filter jenis &amp; status, toggle <strong>Tabel / Kartu Grid</strong></td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Transaksi Masuk/Keluar</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Form &amp; riwayat terpisah halaman</td><td class="px-6 py-3.5 font-semibold">Split-view (form + riwayat) &amp; kalkulasi stok live via AJAX</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Konfirmasi &amp; Notifikasi</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Popup <code class="font-mono text-xs">confirm()</code> bawaan browser</td><td class="px-6 py-3.5 font-semibold">Modal konfirmasi kustom &amp; toast auto-dismiss</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Laporan &amp; Ekspor</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">3 menu terpisah (Dompdf &amp; HTML <code class="font-mono text-xs">.xls</code>)</td><td class="px-6 py-3.5 font-semibold">1 halaman bertab, print-ready (<code class="font-mono text-xs">@media print</code>) &amp; CSV UTF-8</td></tr>
+              <tr><td class="px-6 py-3.5 font-bold">Keamanan &amp; Database</td><td class="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">Di-harden penuh + schema FK <code class="font-mono text-xs">utf8mb4</code></td><td class="px-6 py-3.5 font-semibold">Hardened sejak awal + shared DB <code class="font-mono text-xs">gudang</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTERABLE AUDIT BEFORE -> AFTER -->
+    <section id="audit" class="space-y-4 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Rekap Perbaikan Teknis</p>
+          <h2 class="text-2xl font-extrabold tracking-tight mt-0.5">Before → After Audit</h2>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+          <button data-cat="all" onclick="filterAudit('all')" class="audit-btn px-3.5 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 active-pill">Semua</button>
+          <button data-cat="security" onclick="filterAudit('security')" class="audit-btn px-3.5 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900">Keamanan</button>
+          <button data-cat="bug" onclick="filterAudit('bug')" class="audit-btn px-3.5 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900">Bug &amp; PHP 8</button>
+          <button data-cat="db" onclick="filterAudit('db')" class="audit-btn px-3.5 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900">Database</button>
+          <button data-cat="ux" onclick="filterAudit('ux')" class="audit-btn px-3.5 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900">UI/UX</button>
+        </div>
+      </div>
+      <div id="audit-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- GIT HISTORY TIMELINE -->
+    <section id="timeline" class="space-y-4 scroll-mt-20">
+      <div class="px-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-amber-500">Bukti Riwayat Commit</p>
+        <h2 class="text-2xl font-extrabold tracking-tight mt-0.5">Git Commit Timeline (Legacy Repo)</h2>
+      </div>
+
+      <div class="bento bg-white dark:bg-zinc-900 p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700">6b3caff</span>
+              <span class="text-[10px] font-bold text-zinc-500">BASELINE</span>
+            </div>
+            <div class="text-xs font-extrabold">Initial Original Legacy</div>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Kode mentahan asli (476 file) disimpan utuh sebagai titik pembanding awal.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/25 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-600 text-white">b458d0c</span>
+              <span class="text-[10px] font-bold text-blue-600 dark:text-blue-300">BATCH 1</span>
+            </div>
+            <div class="text-xs font-extrabold">Security &amp; Bugfix Core</div>
+            <p class="text-[11px] text-zinc-600 dark:text-zinc-300">56 file: <code class="font-mono">config/security.php</code>, RBAC, POST+CSRF, prepared statements, validasi upload &amp; stok transaksi.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/25 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">f42843f</span>
+              <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">BATCH 2</span>
+            </div>
+            <div class="text-xs font-extrabold">Deep Hardening &amp; FK Schema</div>
+            <p class="text-[11px] text-zinc-600 dark:text-zinc-300">63 file: atomic IDs, hapus <code class="font-mono">eval()</code>, sisa XSS, upgrade <code class="font-mono">utf8mb4</code> + 4 Foreign Keys &amp; 3 Unique Keys.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-500 text-white">4d5d782</span>
+              <span class="text-[10px] font-bold text-amber-700 dark:text-amber-300">DOCS</span>
+            </div>
+            <div class="text-xs font-extrabold">Polished README.md</div>
+            <p class="text-[11px] text-zinc-600 dark:text-zinc-300">Mengganti <code class="font-mono">BACA DULU.txt</code> dengan dokumentasi instalasi, RBAC, &amp; syarat sistem.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pt-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
+      Gudang Indoapril Case Study ·
+      <a href="https://github.com/jmsmrrty1/stok-barang-gudang" target="_blank" rel="noopener" class="font-semibold hover:text-blue-600">Legacy Repo</a> ·
+      <a href="https://github.com/jmsmrrty1/gudang-remastered" target="_blank" rel="noopener" class="font-semibold hover:text-blue-600">Remastered Repo</a>
+    </footer>
+  </main>
+
+<script>
+const SHOTS = {
+  dashboard: {
+    before: 'screenshots/legacy-dashboard.png',
+    after: 'screenshots/remastered-dashboard.png',
+    lblL: 'BEFORE · Legacy (Atlantis Lite)',
+    lblR: 'AFTER · Remastered (Bento Grid)'
+  },
+  login: {
+    before: 'screenshots/legacy-login.png',
+    after: 'screenshots/remastered-login.png',
+    lblL: 'BEFORE · Legacy Login',
+    lblR: 'AFTER · Remastered Login'
+  },
+  barang: {
+    before: 'screenshots/legacy-barang.png',
+    after: 'screenshots/remastered-barang.png',
+    lblL: 'BEFORE · DataTables Klasik',
+    lblR: 'AFTER · Tabel Modern & Filter'
+  },
+  grid: {
+    before: 'screenshots/legacy-barang.png',
+    after: 'screenshots/remastered-barang-grid.png',
+    lblL: 'BEFORE · Hanya Tampilan Tabel',
+    lblR: 'AFTER · Mode Kartu Grid + Foto'
+  },
+  dark: {
+    before: 'screenshots/remastered-dashboard.png',
+    after: 'screenshots/remastered-dashboard-dark.png',
+    lblL: 'Remastered · Light Mode',
+    lblR: 'Remastered · Dark Mode'
+  }
+};
+
+const AUDIT_ITEMS = [
+  { cat: 'security', tag: 'SQL Injection', sev: 'Kritis', before: 'Parameter $_GET/$_POST (id_barang, id, rentang tanggal) langsung disisipkan ke query SQL string.', after: 'Seluruh query memakai prepared statements ($mysqli->prepare + bind_param) dan validasi tanggal ketat.' },
+  { cat: 'security', tag: 'Broken Access Control', sev: 'Kritis', before: 'Cek hak_akses hanya ada di sidebar & content.php; endpoint proses_*.php dan AJAX bisa dipanggil langsung oleh role lain.', after: 'Penegakan role server-side (require_roles) di setiap endpoint aksi, AJAX, dan ekspor laporan.' },
+  { cat: 'security', tag: 'Upload File Berbahaya', sev: 'Kritis', before: 'Validasi ekstensi & ukuran foto hanya di JavaScript, folder images/ tidak terlindungi.', after: 'Validasi server-side (whitelist jpg/jpeg/png, MIME via finfo, maks 1 MB) + blokir eksekusi PHP di images/.htaccess.' },
+  { cat: 'security', tag: 'CSRF & GET Delete', sev: 'Tinggi', before: 'Tidak ada token CSRF pada form dan semua aksi hapus menggunakan HTTP GET link.', after: 'Token CSRF di seluruh form POST dan seluruh aksi hapus dikonversi menjadi request POST terverifikasi.' },
+  { cat: 'security', tag: 'XSS & Session Hardening', sev: 'Tinggi', before: 'Output dinamis tidak di-escape, hash password disimpan di session, dan tidak ada session_regenerate_id().', after: 'Escaping htmlspecialchars() menyeluruh, session_regenerate_id(true) saat login, dan redirect selalu diikuti exit.' },
+  { cat: 'bug', tag: 'Validasi Stok Negatif', sev: 'Tinggi', before: 'Cek stok keluar hanya di JS; menghapus transaksi masuk juga bisa membuat stok minus.', after: 'Validasi stok di dalam transaksi database (SELECT ... FOR UPDATE) sebelum insert keluar atau hapus masuk.' },
+  { cat: 'bug', tag: 'PHP 8 Compatibility & eval()', sev: 'Sedang', before: 'array_pop(explode(...)) memicu warning PHP 7/8, penggunaan eval() di JS, dan path hardcoded di .htaccess/dompdf.', after: 'Ganti ke pathinfo(), hapus eval(), relative path di .htaccess, setChroot() dinamis, 0 error di PHP 8.5.' },
+  { cat: 'bug', tag: 'Password Escaping & Relasi', sev: 'Sedang', before: 'mysqli_real_escape_string() merusak password berkarakter khusus; hapus barang tidak cek tbl_barang_keluar.', after: 'Password diverifikasi mentah via password_verify() & prepared statement; relasi masuk+keluar dicek lengkap.' },
+  { cat: 'db', tag: 'Charset & Foreign Key', sev: 'Tinggi', before: 'Tabel masih latin1 tanpa Foreign Key, tanpa UNIQUE constraint, dan kolom jumlah boleh NULL.', after: 'Migrasi ke utf8mb4_unicode_ci, 4 Foreign Keys (ON DELETE RESTRICT), 3 Unique Keys, index tanggal/barang, jumlah NOT NULL.' },
+  { cat: 'ux', tag: 'Visualisasi & Navigasi Modern', sev: 'Enhancement', before: 'Dashboard hanya berisi angka statis tanpa grafik, tanpa Dark mode, dan popup confirm() bawaan.', after: 'Chart.js (bar 7 hari + donut kategori), Light/Dark mode, filter/search/grid toggle barang, modal & toast halus.' }
+];
+
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('showcase_theme', dark ? 'dark' : 'light');
+}
+
+function setShot(key) {
+  const s = SHOTS[key];
+  if (!s) return;
+  document.getElementById('img-before').src = s.before;
+  document.getElementById('img-after').src = s.after;
+  document.getElementById('lbl-left').textContent = s.lblL;
+  document.getElementById('lbl-right').textContent = s.lblR;
+  document.getElementById('split-img-left').src = s.before;
+  document.getElementById('split-img-right').src = s.after;
+  document.getElementById('split-lbl-left').textContent = s.lblL;
+  document.getElementById('split-lbl-right').textContent = s.lblR;
+  document.getElementById('open-left').href = s.before;
+  document.getElementById('open-right').href = s.after;
+  document.querySelectorAll('.shot-btn').forEach(b => {
+    const active = b.dataset.shot === key;
+    b.className = 'shot-btn px-3 py-1.5 rounded-full ' + (active ? 'active-pill' : 'text-zinc-600 dark:text-zinc-300');
+  });
+}
+
+function setCompareMode(mode) {
+  document.getElementById('slider-wrap').classList.toggle('hidden', mode !== 'slider');
+  document.getElementById('split-wrap').classList.toggle('hidden', mode !== 'split');
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const active = b.dataset.mode === mode;
+    b.className = 'mode-btn px-3 py-1.5 rounded-full ' + (active ? 'active-pill' : 'text-zinc-600 dark:text-zinc-300');
+  });
+}
+
+// Interactive Before / After drag slider
+(function initSlider() {
+  const stage = document.getElementById('ba-stage');
+  const overlay = document.getElementById('ba-overlay');
+  const handle = document.getElementById('ba-handle');
+  let dragging = false;
+  function update(clientX) {
+    const rect = stage.getBoundingClientRect();
+    let pct = ((clientX - rect.left) / rect.width) * 100;
+    pct = Math.max(0, Math.min(100, pct));
+    overlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    handle.style.left = pct + '%';
+  }
+  stage.addEventListener('pointerdown', (e) => { dragging = true; stage.setPointerCapture(e.pointerId); update(e.clientX); });
+  stage.addEventListener('pointermove', (e) => { if (dragging) update(e.clientX); });
+  stage.addEventListener('pointerup', () => { dragging = false; });
+  stage.addEventListener('pointercancel', () => { dragging = false; });
+})();
+
+function filterAudit(cat) {
+  document.querySelectorAll('.audit-btn').forEach(b => {
+    const active = b.dataset.cat === cat;
+    b.className = 'audit-btn px-3.5 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 ' + (active ? 'active-pill' : 'bg-white dark:bg-zinc-900');
+  });
+  const list = cat === 'all' ? AUDIT_ITEMS : AUDIT_ITEMS.filter(x => x.cat === cat);
+  const sevCls = {
+    Kritis: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+    Tinggi: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+    Sedang: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
+    Enhancement: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+  };
+  document.getElementById('audit-grid').innerHTML = list.map(i => `
+    <article class="bento bg-white dark:bg-zinc-900 p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-extrabold">${i.tag}</h3>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${sevCls[i.sev] || ''}">${i.sev}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div class="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/20">
+          <div class="font-bold text-rose-700 dark:text-rose-300 mb-1">Before</div>
+          <p class="text-zinc-700 dark:text-zinc-300 leading-relaxed">${i.before}</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20">
+          <div class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">After</div>
+          <p class="text-zinc-700 dark:text-zinc-300 leading-relaxed">${i.after}</p>
+        </div>
+      </div>
+    </article>`).join('');
+}
+
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).then(() => {
+    const t = document.getElementById('cred-toast');
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 1500);
+  });
+}
+
+filterAudit('all');
+</script>
+</body>
+</html>
